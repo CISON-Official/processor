@@ -11,7 +11,7 @@ def generate_qr_image(
     url: str,
     scale: int = 8,
     target_size: int | None = None,
-    border: int = 2,
+    border: int = 4,
 ) -> BytesIO:
     """
     Generate a sharp QR code and return it as PNG bytes.
