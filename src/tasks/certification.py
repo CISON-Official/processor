@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFont
 from celery.utils.log import get_task_logger
 
 from src.tasks.schema import CertificatePayload
-from src.api_caller import create_certification
+from src.api_caller import create_certification, upload_certificate
 from src.qr_generator import generate_qr_image, add_qr_to_template
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -176,6 +176,7 @@ def generate_certificate_2025(data: dict[str, Any]) -> str:
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
         img.save(output_path_pdf, "PDF", resolution=100.0)
+        upload_certificate(certificate=output_path_pdf)
 
     upload_certificate_to_folder(output_path)
     logger.warning(f"key: {key} message: {message} HMAC KEY: {hmac_key}")

@@ -7,6 +7,7 @@ from pathlib import Path
 from email import encoders
 from email.mime.base import MIMEBase
 from email.mime.text import MIMEText
+from email.utils import formataddr
 from typing import List, Union, Optional
 from email.mime.multipart import MIMEMultipart
 
@@ -24,6 +25,7 @@ class ZohoEmailer:
         # NOTE: Change extension if your account is outside the US (.eu, .in, .com.au)
         self.smtp_server = "smpt.zoho.com"
         self.smtp_port = 587
+        print(f"The email is  {self.email} ")
 
     def send_email(
         self,
@@ -41,7 +43,8 @@ class ZohoEmailer:
         try:
             # Create the root message
             msg = MIMEMultipart("mixed")
-            msg["From"] = self.email
+            #msg["From"] = "Chartered Institute of Statisticians of Nigeria"
+            msg["From"] = formataddr(("Chartered Institute of Statisticians of Nigeria", self.email))
             msg["To"] = to if isinstance(to, str) else ", ".join(to)
             msg["Subject"] = subject
 

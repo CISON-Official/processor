@@ -88,6 +88,29 @@ def create_certification(
     logger.error(response.text)
     return
 
+@api_caller
+def upload_certificate(
+    
+    certificate: str,
+    *args,
+    **kwargs,
+) -> None:
+    session: Session = kwargs["session"]
+    token: str = kwargs["token"]
+    root_url: str = kwargs["root_url"]
+
+    response = session.post(
+        root_url + "certification/upload",
+        files=dict(certificate_file=open(certificate, "rb")),
+        headers=setup_header(token),
+    )
+    if response.ok:
+        logger.debug(response.text)
+        logger.info("Created and sent the   certificates")
+        return
+    logger.error(response.text)
+    return
+
 
 if __name__ == "__main__":
     testing_api_call("Monkey")

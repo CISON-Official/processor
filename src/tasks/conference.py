@@ -35,8 +35,8 @@ def generate_2025_conference_certificate(data: dict[str, Any]) -> str:
     hmac_key = hmac.new(key, message, hashlib.sha256).hexdigest()
 
     person_name = data.get("name")
-    email = data.get("email")
-    first_name = data.get("first_name")
+    # email = data.get("email")
+    # first_name = data.get("first_name")
     cert_id = data.get("certificate_id")
 
     if not person_name:

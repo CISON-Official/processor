@@ -347,9 +347,9 @@ class ZohoCampaignMailer:
         client_secret = config("ZOHO_CLIENT_SECRET")
         refresh_token = config("ZOHO_REFRESH_TOKEN")
         manager = ZohoTokenManager(
-            client_id=client_id,
-            client_secret=client_secret,
-            refresh_token=refresh_token,
+            client_id=client_id,  # type: ignore
+            client_secret=client_secret,  # type: ignore
+            refresh_token=refresh_token,  # type: ignore
             region=region,
         )
         return cls(manager)

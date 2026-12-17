@@ -22,6 +22,9 @@ from src.tasks.email import create_email
 from src.tasks.first_prs import create_first_prs_2026_certificate
 from src.tasks.campaign import create_campaign_email
 from src.tasks.second_prs import create_second_prs_2026_certificate
+from src.tasks.third_conference import create_3rd_conference_certificate
+from src.tasks.third_preconference import create_3rd_preconference_certificate
+from src.tasks.fellowship import create_fellowship_2026_certificate
 from src.tasks.student import create_student_certificate
 
 # -------------------------------------------------------------------
@@ -102,6 +105,18 @@ app.conf.task_queues = (
         routing_key="second_prs",
         queue_arguments=QUEUE_ARGUMENTS,
     ),
+    Queue(
+        '2026_conference',
+        exchange=certification_exchange,
+        routing_key="2026_conference",
+        queue_arguments=QUEUE_ARGUMENTS
+    ),
+    Queue(
+            '2026_preconference',
+            exchange=certification_exchange,
+            routing_key="2026_preconference",
+            queue_arguments=QUEUE_ARGUMENTS
+        ),
     Queue(
         "dlx",
         exchange=dlx_exchange,
@@ -204,4 +219,9 @@ create_email(app)
 create_first_prs_2026_certificate(app)
 create_campaign_email(app)
 create_second_prs_2026_certificate(app)
+create_3rd_conference_certificate(app)
+create_3rd_preconference_certificate(app)
+create_fellowship_2026_certificate(app)
 create_student_certificate(app)
+
+

@@ -6,6 +6,7 @@ import string
 import uuid
 from pathlib import Path
 from typing import Any, Callable
+from datetime import datetime, timezone
 
 from celery import Celery
 from celery.utils.log import get_task_logger
@@ -23,9 +24,7 @@ STUDENT_TEMPLATE = BASE_DIR / Path("assets/media/student_certificate_template.pn
 OUTPUT_DIR = Path("pdf_uploads/student_certificates")
 
 
-def _resolve_font(
-    name: str, size: int
-) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+def _resolve_font(name: str, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     fonts_dir = BASE_DIR / "assets" / "fonts"
     normalized = "".join(ch for ch in name.lower() if ch.isalnum())
 
@@ -62,6 +61,30 @@ def _certificate_keys(data: dict[str, Any]) -> tuple[bytes, str]:
 
 
 def generate_student_certificate(data: dict[str, Any]) -> str:
+
+    def add_custom(
+        img: Image.Image,  # Add this parameter
+        draw: ImageDraw.ImageDraw,
+        font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+        text: str,
+        position: tuple[int, int],
+        rotated: bool = False,
+    ) -> None:
+        if rotated:
+            bbox = font.getbbox(text)
+            text_width, text_height = bbox[2] - bbox[0], bbox[3] - bbox[1]
+            text_image = Image.new(
+                "RGBA", (int(text_width + 300), int(text_height + 30)), (0, 0, 0, 0)
+            )
+            draw_text = ImageDraw.Draw(text_image)
+            draw_text.text(
+                (0, 0), text=text, font=font, fill="black"
+            )  # Also fixed this line
+            rotated_text = text_image.rotate(90.0, expand=True)
+            img.paste(rotated_text, position, rotated_text)  # Complete line 48
+            return
+        draw.text(position, text, "black", font, spacing=2)
+
     person_name = data.get("student_name") or data.get("name")
 
     if not person_name:
@@ -72,7 +95,7 @@ def generate_student_certificate(data: dict[str, Any]) -> str:
         data.get("student_number") or data.get("member_id") or ""
     ).strip()
     certificate_id = data.get("id") or data.get("certificate_id")
-    programme = str(data.get("programme") or "").strip()
+
     certificate_title = str(
         data.get("certificate_title") or STUDENT_CERTIFICATE_NAME
     ).strip()
@@ -86,13 +109,9 @@ def generate_student_certificate(data: dict[str, Any]) -> str:
 
     name = person_name.strip().upper()
     default_font_size = (
-        72
+        130
         if len(name) <= 25
-        else 60
-        if len(name) <= 35
-        else 50
-        if len(name) <= 45
-        else 42
+        else 110 if len(name) <= 35 else 90 if len(name) <= 45 else 70
     )
     font_size = int(config("CERTIFICATE_FONT_SIZE", default=default_font_size))
     font_color = str(config("CERTIFICATE_FONT_COLOR", default="#1A693D"))
@@ -101,48 +120,47 @@ def generate_student_certificate(data: dict[str, Any]) -> str:
 
     output_path = OUTPUT_DIR / f"{person_name.replace(' ', '_')}_certificate.pdf"
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    text_position = (130, 360)
 
     with Image.open(STUDENT_TEMPLATE) as img:
         img = img.convert("RGB")
         draw = ImageDraw.Draw(img)
         width, height = img.size
 
-        bbox = draw.textbbox((0, 0), name, font=font)
-        text_width = bbox[2] - bbox[0]
-        x = (width - text_width) / 2 - bbox[0]
+        stroke_width = 1
+        stroke_fill = "#1A693D"
+
+        # bbox = draw.textbbox((0, 0), name, font=font)
+        # text_width = bbox[2] - bbox[0]
+        # x = (width - text_width) / 2 - bbox[0]
 
         draw.text(
-            (x, int(height * 0.38)),
+            text_position,
             name,
             font=font,
-            fill=font_color,
-            stroke_width=1,
-            stroke_fill=font_color,
+            fill="#1A693D",
+            stroke_width=stroke_width,
+            stroke_fill=stroke_fill,
         )
 
-        small_font = ImageFont.load_default(18)
-        details = [
-            f"Student No: {student_number}" if student_number else "",
-            f"Programme: {programme}" if programme else "",
-            f"Certificate ID: {certificate_id}" if certificate_id else "",
-        ]
-        details_y = int(height * 0.82)
-        for line in details:
-            if line:
-                draw.text(
-                    (int(width * 0.10), details_y),
-                    line,
-                    font=small_font,
-                    fill=font_color,
-                )
-                details_y += 24
+        small_font = ImageFont.load_default(15)
+        current_date = data.get("current_date")
+        if not current_date:
+            current_date = datetime.now(timezone.utc).strftime("%d/%m/%Y")
+        add_custom(img, draw, small_font, student_number, (107, 692))
+        add_custom(
+            img,
+            draw,
+            small_font,
+            str(certificate_id).zfill(5),
+            (410, 692),
+        )
+        add_custom(img, draw, small_font, current_date, (645, 692))  # Fo
 
         certificate_url = str(config("CERTIFICATE_URL"))
         url = f"{certificate_url}?key={message.decode()}&hmac={hmac_key}"
         qr = generate_qr_image(url)
-        add_qr_to_template(
-            img, qr, int(width * 0.82), int(height * 0.74), (120, 120)
-        )
+        add_qr_to_template(img, qr, int(width * 0.82), int(height * 0.74), (120, 120))
 
         img.save(output_path, "PDF", resolution=100.0)
 
@@ -175,18 +193,14 @@ def create_student_certificate(app: Celery) -> Callable:
     )
     def create_certificates(self, **kwargs):
         logger.info("Performing Task")
-        logger.info(
-            f"Processing student certificate for: {kwargs.get('student_name')}"
-        )
+        logger.info(f"Processing student certificate for: {kwargs.get('student_name')}")
         try:
             generate_student_certificate(kwargs)
             logger.info(
                 f"Certificate created successfully for {kwargs.get('student_name')}"
             )
         except Exception as e:
-            logger.error(
-                f"Failed for {kwargs.get('student_name')}: {e}", exc_info=True
-            )
+            logger.error(f"Failed for {kwargs.get('student_name')}: {e}", exc_info=True)
             raise
 
     return create_certificates
