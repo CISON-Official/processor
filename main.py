@@ -23,6 +23,7 @@ from src.tasks.first_prs import create_first_prs_2026_certificate
 from src.tasks.campaign import create_campaign_email
 from src.tasks.second_prs import create_second_prs_2026_certificate
 from src.tasks.student import create_student_certificate
+from src.tasks.presentation import create_presentation_certificate
 
 # -------------------------------------------------------------------
 # Base config
@@ -205,3 +206,4 @@ create_first_prs_2026_certificate(app)
 create_campaign_email(app)
 create_second_prs_2026_certificate(app)
 create_student_certificate(app)
+create_presentation_certificate(app)
